@@ -206,4 +206,21 @@ export function QuickActionsScreen() {
     };
     expect(puckDataToJsxVolt(data, 'Bare')).not.toContain('Page');
   });
+
+  it('imports fixtures from different source files separately', () => {
+    const data: Data = {
+      content: [
+        {
+          type: 'PricingTable',
+          props: { id: 'pt', showMember: true, idleFeePerMin: 0.5, notes: true },
+        },
+      ],
+      root: { props: {} },
+    };
+    const jsx = puckDataToJsxVolt(data, 'Pricing');
+    // PricingTable uses both SAMPLE_PRICE_BANDS (from data.ts) and SAMPLE_TARIFF_NOTES (from tariffs.ts)
+    expect(jsx).toContain("import { SAMPLE_PRICE_BANDS } from '../components/data';");
+    expect(jsx).toContain("import { SAMPLE_TARIFF_NOTES } from '../components/tariffs';");
+    expect(jsx).toContain("import { PricingTable } from '../components/molecules';");
+  });
 });
