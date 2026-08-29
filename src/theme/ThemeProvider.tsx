@@ -25,23 +25,38 @@ export interface ThemeContextValue {
 
 export const ThemeContext = createContext<ThemeContextValue | null>(null);
 
+export interface StorageLike {
+  getItem: (key: string) => string | null;
+  setItem: (key: string, value: string) => void;
+}
+
 interface PersistedState {
   brand: BrandDefinition;
   appearance: Appearance;
 }
 
-function loadPersisted(
+export function loadPersisted(
   storageKey: string,
   legacyStorageKeys: string[],
   defaultPreset: BrandDefinition,
+  storage: StorageLike = typeof localStorage !== 'undefined' ? localStorage : { getItem: () => null, setItem: () => {} },
 ): PersistedState {
   for (const key of [storageKey, ...legacyStorageKeys]) {
     if (!key) continue;
     try {
-      const raw = localStorage.getItem(key);
+      const raw = storage.getItem(key);
       if (raw) {
         const parsed = JSON.parse(raw) as PersistedState;
-        if (parsed.brand?.accentHex && parsed.appearance) {
+        // Validate all required BrandDefinition fields are present
+        if (
+          parsed.brand?.accentHex &&
+          parsed.brand?.grayTint &&
+          parsed.brand?.radius &&
+          parsed.brand?.scaling &&
+          parsed.brand?.fontFamily &&
+          parsed.brand?.panelStyle &&
+          parsed.appearance
+        ) {
           return parsed;
         }
       }
@@ -76,13 +91,21 @@ export function ThemeProvider({
   extraLayers?: TokenLayerDef[];
   children: React.ReactNode;
 }) {
-  const [persisted] = useState(() =>
+  const [persisted, setPersisted] = useState(() =>
     loadPersisted(storageKey, legacyStorageKeys, defaultPreset),
   );
   const [brand, setBrand] = useState<BrandDefinition>(persisted.brand);
   const [appearance, setAppearance] = useState<Appearance>(
     persisted.appearance,
   );
+
+  // Re-load persisted state when library changes (storageKey or defaultPreset changes)
+  useEffect(() => {
+    const newPersisted = loadPersisted(storageKey, legacyStorageKeys, defaultPreset);
+    setPersisted(newPersisted);
+    setBrand(newPersisted.brand);
+    setAppearance(newPersisted.appearance);
+  }, [storageKey, defaultPreset, legacyStorageKeys]);
 
   const semantic = useMemo(() => buildSemantic(brand), [buildSemantic, brand]);
   const layers = useMemo(

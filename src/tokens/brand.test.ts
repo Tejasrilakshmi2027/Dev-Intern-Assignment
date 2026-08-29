@@ -166,6 +166,23 @@ describe('buildSemanticTokens', () => {
       expect(core.has(role), `missing semantic role: ${role}`).toBe(true);
     }
   });
+
+  it('produces different gray scales for different gray tints', () => {
+    const sand = tokenMap({ ...VOLT, grayTint: 'sand' });
+    const slate = tokenMap({ ...VOLT, grayTint: 'slate' });
+
+    // At least one gray step should differ between tints
+    let hasDifference = false;
+    for (let i = 1; i <= 12; i++) {
+      const sandGray = sand.get(`gray.${i}`)!.modes!.light;
+      const slateGray = slate.get(`gray.${i}`)!.modes!.light;
+      if (sandGray !== slateGray) {
+        hasDifference = true;
+        break;
+      }
+    }
+    expect(hasDifference).toBe(true);
+  });
 });
 
 describe('isValidHex', () => {
